@@ -4,22 +4,14 @@ import sqlite3
 import joblib
 import matplotlib.pyplot as plt
 
-
-# ============================================================
 # PAGE CONFIG
-# ============================================================
-
 st.set_page_config(
     page_title="Metro Demand Forecast",
     page_icon="🚇",
     layout="wide"
 )
 
-
-# ============================================================
 # STYLING
-# ============================================================
-
 st.markdown(
     """
     <style>
@@ -43,10 +35,7 @@ st.markdown(
     unsafe_allow_html=True
 )
 
-
-# ============================================================
 # LOAD DATA — CACHED
-# ============================================================
 
 @st.cache_data
 def load_data():
@@ -68,10 +57,7 @@ def load_data():
 
     return data
 
-
-# ============================================================
 # LOAD MODEL — CACHED
-# ============================================================
 
 @st.cache_resource
 def load_model():
@@ -91,11 +77,7 @@ df = load_data()
 
 model, preprocessor = load_model()
 
-
-# ============================================================
 # HEADER
-# ============================================================
-
 st.title("🚇 Metro Demand Forecast")
 
 st.markdown(
@@ -107,10 +89,7 @@ st.markdown(
     unsafe_allow_html=True
 )
 
-
-# ============================================================
 # STATION MAP
-# ============================================================
 
 station_map = {}
 
@@ -129,13 +108,9 @@ for station in df["STATION"].unique():
 
     station_map[display_name] = station
 
-
-# ============================================================
 # INPUTS
-# ============================================================
 
 col1, col2 = st.columns(2)
-
 
 with col1:
 
@@ -147,7 +122,6 @@ with col1:
     selected_station = station_map[
         selected_display_station
     ]
-
 
 with col2:
 
@@ -162,10 +136,7 @@ with col2:
         selected_date
     )
 
-
-# ============================================================
 # DATE INFORMATION
-# ============================================================
 
 day_name = selected_date.strftime(
     "%A"
@@ -184,11 +155,9 @@ known_holidays = {
     pd.Timestamp("2025-09-05")
 }
 
-
 is_holiday = int(
     selected_date in known_holidays
 )
-
 
 if is_holiday:
 
@@ -202,15 +171,11 @@ else:
 
     day_type = "💼 Weekday"
 
-
-# ============================================================
 # DAY DISPLAY
-# ============================================================
 
 st.write("")
 
 col1, col2 = st.columns(2)
-
 
 with col1:
 
@@ -220,7 +185,6 @@ with col1:
         day_name
     )
 
-
 with col2:
 
     st.caption("Day Type")
@@ -229,10 +193,8 @@ with col2:
         day_type
     )
 
-
-# ============================================================
 # FUTURE FORECAST FUNCTION
-# ============================================================
+
 @st.cache_data
 def cached_forecast(future_date, station):
     return generate_forecast(future_date, station)
@@ -264,11 +226,9 @@ def generate_forecast(
 
 
     for hour in range(24):
-
-
-        # ----------------------------------------------------
+  
         # SAME WEEKDAY / SAME HOUR
-        # ----------------------------------------------------
+        
 
         same_weekday = station_data[
             (
@@ -286,7 +246,6 @@ def generate_forecast(
             )
         ]
 
-
         if not same_weekday.empty:
 
             previous_week = (
@@ -300,11 +259,9 @@ def generate_forecast(
         else:
 
             previous_week = 0
-
-
-        # ----------------------------------------------------
+   
         # SAME HOUR HISTORICAL PATTERN
-        # ----------------------------------------------------
+        
 
         same_hour = station_data[
             station_data[
@@ -328,10 +285,8 @@ def generate_forecast(
 
             previous_day = 0
 
-
-        # ----------------------------------------------------
-        # PREVIOUS HOUR
-        # ----------------------------------------------------
+        
+        # PREVIOUS HOUR  
 
         previous_hour_number = max(
             hour - 1,
@@ -360,12 +315,9 @@ def generate_forecast(
         else:
 
             previous_hour = 0
-
-
-        # ----------------------------------------------------
+     
         # MISSING VALUES
-        # ----------------------------------------------------
-
+        
         if pd.isna(previous_hour):
             previous_hour = 0
 
@@ -409,11 +361,8 @@ def generate_forecast(
         rows
     )
 
-
-    # --------------------------------------------------------
     # MODEL FEATURES
-    # --------------------------------------------------------
-
+    
     features = [
         "STATION",
         "HOUR_NUMBER",
@@ -425,24 +374,17 @@ def generate_forecast(
         "PREVIOUS_WEEK_SAME_HOUR"
     ]
 
-
     X = future[
         features
     ]
 
-
-    # --------------------------------------------------------
-    # TRANSFORM
-    # --------------------------------------------------------
+    # TRANSFORM 
 
     X_processed = (
         preprocessor.transform(X)
     )
 
-
-    # --------------------------------------------------------
     # PREDICTION
-    # --------------------------------------------------------
 
     future[
         "PREDICTED_PASSENGERS"
@@ -450,10 +392,8 @@ def generate_forecast(
         X_processed
     )
 
-
-    # --------------------------------------------------------
     # SMOOTHING
-    # --------------------------------------------------------
+    
 
     future[
         "SMOOTHED_PREDICTION"
@@ -472,10 +412,8 @@ def generate_forecast(
 
     return future
 
-
-# ============================================================
 # GENERATE FORECAST AUTOMATICALLY
-# ============================================================
+
 
 with st.spinner(
     "Preparing forecast..."
@@ -486,10 +424,8 @@ with st.spinner(
         selected_station
     )
 
-
-# ============================================================
 # FIND PEAK
-# ============================================================
+
 
 peak_index = (
     forecast[
@@ -505,10 +441,8 @@ peak_hour = int(
     ]
 )
 
-
-# ============================================================
 # FORMAT TIME
-# ============================================================
+
 
 def format_time(hour):
 
@@ -545,11 +479,7 @@ peak_time = format_time(
     peak_hour
 )
 
-
-# ============================================================
 # EXPECTED BUSIEST PERIOD
-# ============================================================
-
 st.write("")
 
 st.subheader(
@@ -567,9 +497,9 @@ with st.container(border=True):
         "The station is expected to be busiest during this period."
     )
 
-# ============================================================
+
 # RELATIVE DEMAND
-# ============================================================
+
 
 maximum = forecast[
     "SMOOTHED_PREDICTION"
@@ -595,9 +525,9 @@ else:
     ] = 0
 
 
-# ============================================================
+
 # GRAPH
-# ============================================================
+
 
 st.subheader(
     "📈 Busiest Times of the Day"
@@ -656,12 +586,7 @@ st.pyplot(
 
 plt.close(fig)
 
-
-
-# ============================================================
 # ABOUT
-# ============================================================
-
 with st.expander(
     "ℹ️ About this forecast"
 ):
@@ -673,10 +598,7 @@ with st.expander(
         "and recent station demand patterns."
     )
 
-
-# ============================================================
 # FOOTER
-# ============================================================
 
 st.caption(
     "Metro Demand Forecast • Prototype"
